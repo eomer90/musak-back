@@ -16,29 +16,29 @@ const PORT = process.env.PORT || 3000;
 const ALBUM_ROUTE = "/albums";
 const Album = require("./models/Album");
 
-const levantarServer = async () => {
+const startServer = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
 
     server.listen(PORT, () => {
-      console.log(`Servidor conectado en el puerto ${PORT}`);
+      console.log(`Server connected to port ${PORT}`);
     });
-    console.log("MongoDb conectado");
+    console.log("MongoDb connected");
   } catch (error) {
-    console.log(error, "Error al conectar MongoDb");
+    console.log(error, "Error connecting MongoDb");
   }
 };
 
-levantarServer();
+startServer();
 
 server.get(ALBUM_ROUTE, async (req, res) => {
   try {
-    const coleccion = await Album.find();
-    const mensaje = "Colección encontrada con éxito";
-    res.status(200).json({ mensaje, coleccion });
+    const collection = await Album.find();
+    const message = "Success finding collection";
+    res.status(200).json({ message, collection });
   } catch (error) {
-    const mensaje = "Error al encontrar colección";
-    res.status(500).json({ mensaje, error: error.message });
+    const message = "Error finding collection";
+    res.status(500).json({ message, error: error.message });
   }
 });
 
@@ -46,11 +46,11 @@ server.get(`${ALBUM_ROUTE}/:id`, async (req, res) => {
   try {
     const { id } = req.params;
     const album = await Album.findById(id);
-    const mensaje = "Album encontrado con éxito";
-    res.status(200).json({ mensaje, album });
+    const message = "Album encontrado con éxito";
+    res.status(200).json({ message, album });
   } catch (error) {
-    const mensaje = "Error al encontrar album";
-    res.status(500).json({ mensaje, error: error.message });
+    const message = "Error al encontrar album";
+    res.status(500).json({ message, error: error.message });
   }
 });
 
@@ -84,19 +84,34 @@ server.post(
         backImage: backResult?.secure_url || "",
       });
 
-      const mensaje = "Album guardado correctamente";
+      const message = "Album guardado correctamente";
 
       res.status(201).json({
-        mensaje,
+        message,
         album,
       });
     } catch (error) {
       console.log(error);
 
       res.status(500).json({
-        mensaje: "Error al guardar album",
+        message: "Error al guardar album",
         error: error.message,
       });
     }
   },
 );
+
+server.patch(ALBUM_ROUTE, async (req, res) => {
+  try {
+    const { ids } = req.body;
+    const collectionUpdated = await Album.updateMany(
+      { _id: { $in: ids } },
+      { $set: { availability: false } },
+    );
+    const message = "Success updating the albums";
+    res.status(200).json({ message, collectionUpdated });
+  } catch (error) {
+    const message = "Error updating the albums";
+    res.status(500).json({ message, error: error.message });
+  }
+});

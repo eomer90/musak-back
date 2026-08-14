@@ -2,6 +2,8 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 require("dotenv").config();
+const jwt = require("jsonwebtoken");
+const authenticateToken = require("./middleware/auth");
 
 const upload = require("./middleware/upload");
 const cloudinary = require("./config/cloudinary");
@@ -30,6 +32,13 @@ const startServer = async () => {
 };
 
 startServer();
+
+server.get("/auth/verify", authenticateToken, (req, res) => {
+  res.status(200).json({
+    message: "Token valid",
+    user: req.user,
+  });
+});
 
 server.get(ALBUM_ROUTE, async (req, res) => {
   try {
@@ -100,6 +109,38 @@ server.post(
     }
   },
 );
+
+server.post("/auth/login", async (req, res) => {
+  try {
+    const { password } = req.body;
+
+    if (!password) {
+      return res.status(400).json({
+        message: "Password is required",
+      });
+    }
+
+    if (password !== process.env.ADMIN_PASSWORD) {
+      return res.status(401).json({
+        message: "Incorrect password",
+      });
+    }
+
+    const token = jwt.sign({ role: "admin" }, process.env.JWT_SECRET, {
+      expiresIn: "2h",
+    });
+
+    res.status(200).json({
+      message: "Login successful",
+      token,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
+  }
+});
 
 server.patch(ALBUM_ROUTE, async (req, res) => {
   try {

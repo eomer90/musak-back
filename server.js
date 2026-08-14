@@ -156,3 +156,74 @@ server.patch(ALBUM_ROUTE, async (req, res) => {
     res.status(500).json({ message, error: error.message });
   }
 });
+
+server.patch(
+  `${ALBUM_ROUTE}/:id`,
+  upload.fields([
+    { name: "frontImage", maxCount: 1 },
+    { name: "backImage", maxCount: 1 },
+  ]),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = req.body;
+      const files = req.files;
+
+      const frontImage = files?.frontImage?.[0];
+      const backImage = files?.backImage?.[0];
+
+      if (frontImage) {
+        const frontResult = await uploadToCloudinary(frontImage.buffer);
+        data.frontImage = frontResult.secure_url;
+      }
+
+      if (backImage) {
+        const backResult = await uploadToCloudinary(backImage.buffer);
+        data.backImage = backResult.secure_url;
+      }
+
+      if (data.price !== undefined) {
+        data.price = Number(data.price);
+      }
+
+      if (data.availability !== undefined) {
+        data.availability = data.availability === "true";
+      }
+
+      const albumUpdated = await Album.findByIdAndUpdate(id, data, {
+        new: true,
+        runValidators: true,
+      });
+
+      if (!albumUpdated) {
+        return res.status(404).json({
+          message: "Album not found",
+        });
+      }
+
+      res.status(200).json({
+        message: "Success updating album",
+        album: albumUpdated,
+      });
+    } catch (error) {
+      console.log(error);
+
+      res.status(500).json({
+        message: "Error updating album",
+        error: error.message,
+      });
+    }
+  },
+);
+
+server.delete(`${ALBUM_ROUTE}/:id`, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const albumDeleted = await Album.findById(id);
+    const message = "Success deleting album";
+    res.status(200).json({ message, albumDeleted });
+  } catch (error) {
+    const message = "Error deleting albums";
+    res.status(500).json({ message, error: error.message });
+  }
+});
